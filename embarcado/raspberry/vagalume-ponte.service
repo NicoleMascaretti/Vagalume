@@ -1,0 +1,16 @@
+[Unit]
+Description=Vagalume - ponte serial (ESP32) para MQTT
+After=network.target mosquitto.service
+Wants=mosquitto.service
+
+[Service]
+Type=simple
+User=pivagalume
+ExecStart=/usr/bin/python3 /home/pivagalume/vagalume_ponte.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
