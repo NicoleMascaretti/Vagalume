@@ -23,7 +23,8 @@
     "backgroundColor": "#0B0D0C",
     "plugins": [
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store"
     ]
   }
 }

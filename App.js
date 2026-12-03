@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts, Sora_600SemiBold, Sora_700Bold, Sora_800ExtraBold } from '@expo-google-fonts/sora';
 
 import { ThemeProvider } from './src/theme';
+import { AuthProvider } from './src/contexts/AuthContext';
 import { ToastProvider } from './src/components/Toast';
 import FireflyLoader from './src/components/FireflyLoader';
 import MapScreen from './src/screens/MapScreen';
@@ -15,9 +16,11 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider fontsOk={fontesOk && !erroFontes}>
         {pronto ? (
-          <ToastProvider>
-            <MapScreen />
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <MapScreen />
+            </ToastProvider>
+          </AuthProvider>
         ) : (
           <FireflyLoader />
         )}

@@ -3,6 +3,9 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View 
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme';
+import { useAuth } from '../contexts/AuthContext';
+import { ROTULO_PERFIL } from '../services/auth';
+import GerenciarUsuarios from './GerenciarUsuarios';
 
 const MODOS = [
   { id: 'sistema', label: 'Sistema', icone: 'phone-portrait-outline' },
@@ -20,10 +23,21 @@ function Secao({ titulo, children }) {
   );
 }
 
-export default function AjustesModal({ visivel, onFechar, alertasGerais, setAlertasGerais, avisos, onRemoverAviso, estacionamentos }) {
+export default function AjustesModal({ visivel, onFechar, onAbrirLogin, alertasGerais, setAlertasGerais, avisos, onRemoverAviso, estacionamentos }) {
   const { c, font, radius, mode, setMode } = useTheme();
+  const { sessao, ehAdmin, logout } = useAuth();
   const insets = useSafeAreaInsets();
   const ios = Platform.OS === 'ios';
+
+  const perfil = sessao ? sessao.perfil : null;
+  const perfilExibido = perfil ? ROTULO_PERFIL[perfil] || 'Motorista' : '—';
+
+  const ICONE_PERFIL = { admin: 'shield-checkmark', operador: 'construct', motorista: 'car-outline' };
+  const DESCRICAO_PERFIL = {
+    admin: 'Administrador: gerencia os usuários do aplicativo.',
+    operador: 'Operador: acesso de manutenção da maquete.',
+    motorista: 'Motorista: acesso à consulta de vagas.',
+  };
 
   return (
     <Modal visible={visivel} animationType="slide" presentationStyle={ios ? 'pageSheet' : undefined} onRequestClose={onFechar}>
@@ -42,6 +56,66 @@ export default function AjustesModal({ visivel, onFechar, alertasGerais, setAler
         </View>
 
         <ScrollView contentContainerStyle={{ gap: 28, paddingBottom: insets.bottom + 24 }}>
+          <Secao titulo="CONTA">
+            {sessao ? (
+              <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.lg }]}>
+                <View style={styles.linha}>
+                  <View style={[styles.avatar, { backgroundColor: c.glowSoft, borderColor: c.glow }]}>
+                    <Ionicons name="person" size={17} color={c.glowText} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.label, { color: c.text }]}>{sessao.email}</Text>
+                    <Text style={[styles.desc, { color: c.muted }]}>{perfilExibido}</Text>
+                  </View>
+                  <Pressable onPress={logout} hitSlop={10} accessibilityRole="button" accessibilityLabel="Sair da conta">
+                    <Text style={[{ color: c.alert, fontSize: 13.5 }, font(600)]}>Sair</Text>
+                  </Pressable>
+                </View>
+
+                <View style={styles.linha}>
+                  <Ionicons
+                    name={ICONE_PERFIL[perfil] || 'car-outline'}
+                    size={17}
+                    color={perfil === 'motorista' ? c.muted : c.glowText}
+                  />
+                  <Text style={[styles.desc, { color: c.muted, flex: 1, marginTop: 0 }]}>
+                    {DESCRICAO_PERFIL[perfil] || DESCRICAO_PERFIL.motorista}
+                  </Text>
+                </View>
+              </View>
+            ) : (
+              <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.lg }]}>
+                <View style={styles.linha}>
+                  <View style={[styles.avatar, { backgroundColor: c.surface2, borderColor: c.line }]}>
+                    <Ionicons name="person-outline" size={17} color={c.muted} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.label, { color: c.text }]}>Você não está conectado</Text>
+                    <Text style={[styles.desc, { color: c.muted }]}>
+                      A consulta de vagas é aberta. Entre para acessar as funções de operação.
+                    </Text>
+                  </View>
+                </View>
+
+                <Pressable
+                  onPress={onAbrirLogin}
+                  style={[styles.botaoEntrar, { backgroundColor: c.sign, borderRadius: radius.md }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Entrar no aplicativo"
+                >
+                  <Ionicons name="log-in-outline" size={17} color={c.signInk} />
+                  <Text style={[{ color: c.signInk, fontSize: 14.5 }, font(700)]}>Entrar</Text>
+                </Pressable>
+              </View>
+            )}
+          </Secao>
+
+          {ehAdmin ? (
+            <Secao titulo="USUÁRIOS">
+              <GerenciarUsuarios />
+            </Secao>
+          ) : null}
+
           <Secao titulo="APARÊNCIA">
             <View style={[styles.segmento, { backgroundColor: c.surface2, borderRadius: radius.md }]}>
               {MODOS.map((m) => {
@@ -114,7 +188,7 @@ export default function AjustesModal({ visivel, onFechar, alertasGerais, setAler
             <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, borderRadius: radius.lg }]}>
               <Text style={[styles.label, { color: c.text }]}>Vagalume 1.0 · protótipo</Text>
               <Text style={[styles.desc, { color: c.muted }]}>
-                Dados de demonstração: as vagas mudam sozinhas a cada poucos segundos. Quando os sensores da maquete estiverem conectados, os números passam a ser reais.
+                As vagas exibidas vêm dos 20 sensores de efeito Hall da maquete, publicados por MQTT pelo Raspberry Pi. O selo "AO VIVO" indica que a conexão está ativa; "SEM SINAL" significa que o último estado conhecido está sendo mostrado.
               </Text>
             </View>
           </Secao>
@@ -137,4 +211,6 @@ const styles = StyleSheet.create({
   label: { fontSize: 15, fontWeight: '500' },
   desc: { fontSize: 12.5, marginTop: 2, lineHeight: 17 },
   vazio: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  avatar: { width: 36, height: 36, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  botaoEntrar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 13 },
 });

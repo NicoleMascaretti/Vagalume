@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import * as Location from 'expo-location';
@@ -20,6 +20,7 @@ import { DetalheEstacionamento, ListaProximos } from '../components/ConteudoGave
 import PlantaModal from '../components/PlantaModal';
 import AjustesModal from '../components/AjustesModal';
 import ModoCarro from '../components/ModoCarro';
+import LoginScreen from './LoginScreen';
 
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -35,6 +36,7 @@ export default function MapScreen() {
   const [selecionadoId, setSelecionadoId] = useState(null);
   const [plantaAberta, setPlantaAberta] = useState(false);
   const [ajustesAbertos, setAjustesAbertos] = useState(false);
+  const [loginAberto, setLoginAberto] = useState(false);
   const [carroAberto, setCarroAberto] = useState(false);
   const [alertasGerais, setAlertasGerais] = useState(true);
   const [avisos, setAvisos] = useState([]);
@@ -263,7 +265,21 @@ export default function MapScreen() {
         avisos={avisos}
         onRemoverAviso={(id) => setAvisos((a) => a.filter((x) => x !== id))}
         estacionamentos={ESTACIONAMENTOS}
+        onAbrirLogin={() => {
+          setAjustesAbertos(false);
+          setTimeout(() => setLoginAberto(true), 350);
+        }}
       />
+
+      <Modal visible={loginAberto} animationType="slide" onRequestClose={() => setLoginAberto(false)}>
+        <LoginScreen
+          onCancelar={() => setLoginAberto(false)}
+          onConcluir={() => {
+            setLoginAberto(false);
+            setTimeout(() => setAjustesAbertos(true), 350);
+          }}
+        />
+      </Modal>
     </View>
     </ConexaoContext.Provider>
   );
